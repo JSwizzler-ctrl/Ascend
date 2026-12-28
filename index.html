@@ -97,6 +97,8 @@
     .tabbar{grid-template-columns:repeat(5,1fr)}.tab{min-height:48px;font-size:14px;font-weight:800;padding:0}.tab.active{background:var(--accent);color:#0d0512}
     .set-row{gap:10px}.workout-item .row h3{min-width:0}.meter.small i{height:5px}
     .primary,.tab.active{box-shadow:0 0 18px #b847ff66}.route.done{filter:drop-shadow(0 0 4px #b847ffaa)}
+    .toast{align-items:center;gap:6px}.toast.undoable{pointer-events:auto;padding:4px 6px 4px 18px}.toast button{min-height:44px;padding:0 16px;border:0;border-radius:99px;background:#0d0512;color:#fff;font-weight:800;font-size:13px}
+    .wide{width:100%;min-height:48px;margin-top:4px}.two{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
   </style>
 </head>
 <body>
@@ -531,15 +533,27 @@ const COLORS={F:"#98a2b5",E:"#58c4dc",D:"#4f9dff",C:"#8080ff",B:"#ab5cff",A:"#e1
 
 /* ---------- saved progress ---------- */
 const stateKey="ascend-calist-v2",oldKey="ascend-calist-v1";
-const blank=()=>({version:2,mastered:{},best:{},sessions:[],lastDate:null,streak:0});
+const blank=()=>({version:2,mastered:{},best:{},via:{},sessions:[],lastDate:null,streak:0});
 function upgrade(o){
  if(!o||typeof o!=="object"||Array.isArray(o)||!o.mastered||!o.best||!Array.isArray(o.sessions))return null;
  const s=blank();s.sessions=o.sessions.filter(x=>x&&x.date);s.lastDate=typeof o.lastDate==="string"?o.lastDate:null;s.streak=Number(o.streak)||0;
  const id=k=>{if(byId[k])return k;const m=/^(\w+)-(\d+)$/.exec(k);return m&&V1[m[1]]?V1[m[1]][m[2]]:null};
  for(const k in o.best){const n=id(k),v=Number(o.best[k]);if(n&&v>=0)s.best[n]=v}
  for(const k in o.mastered){const n=id(k);if(n&&o.mastered[k])credit(n,s)}
+ if(o.via)for(const k in o.via)if(byId[k]&&byId[o.via[k]]&&s.mastered[k])s.via[k]=o.via[k];
  return s}
-function credit(id,s){if(s.mastered[id])return;s.mastered[id]=true;byId[id].needs.forEach(n=>credit(n,s))}
+/* "via" remembers which skills were marked automatically, and by which harder skill */
+function credit(id,s,by){if(s.mastered[id])return;s.mastered[id]=true;if(by&&by!==id)s.via[id]=by;byId[id].needs.forEach(n=>credit(n,s,by))}
+/* everything that has to go when one skill is unlearned */
+function unlearnList(id){
+ const out=new Set([id]),grow=k=>byId[k].opens.forEach(n=>{if(mastered(n)&&!out.has(n)){out.add(n);grow(n)}});grow(id);
+ for(let again=true;again;){again=false;for(const k in state.via)if(!out.has(k)&&mastered(k)&&out.has(state.via[k])&&byId[k].opens.every(n=>!mastered(n)||out.has(n))){out.add(k);again=true}}
+ return [...out]}
+/* one-step undo */
+let undoState=null;
+const snap=()=>{undoState=JSON.stringify(state)};
+function undo(){if(!undoState)return;state=JSON.parse(undoState);undoState=null;fresh=[];save();refresh();toast("Undone")}
+function refresh(){if($("skills").classList.contains("active"))renderSkills();if($("profile").classList.contains("active"))renderProfile();if($("sheet").open)drawSheet()}
 function loadState(){for(const k of [stateKey,oldKey]){try{const s=upgrade(JSON.parse(localStorage.getItem(k)));if(s)return s}catch(e){}}return blank()}
 function save(){try{localStorage.setItem(stateKey,JSON.stringify(state))}catch(e){toast("Couldn't save on this device")}renderAll()}
 let state=loadState(),selectedTree="Push",focus=["Push","Pull"],workout=[],timerInterval=null,timerEnd=0,openId=null,fresh=[];
@@ -564,7 +578,9 @@ function showScreen(id){
  if(id==="skills"){renderSkills();goToMe(false)}else{if(id==="profile")renderProfile();window.scrollTo(0,0)}}
 function markTab(id){document.querySelectorAll(".tab").forEach(x=>{const on=id==="skills"?x.dataset.tree===selectedTree:x.dataset.screen===id;x.classList.toggle("active",on);on?x.setAttribute("aria-current","page"):x.removeAttribute("aria-current")})}
 function openTree(t,id){selectedTree=t;showScreen("skills");if(id)openSkill(id)}
-let toastT;function toast(m){const e=$("toast");e.textContent=m;e.style.display="block";clearTimeout(toastT);toastT=setTimeout(()=>e.style.display="none",2400)}
+let toastT;function toast(m,canUndo){const e=$("toast");($("sheet").open?$("sheet"):document.body).append(e);e.textContent=m;e.classList.toggle("undoable",!!canUndo);
+ if(canUndo){const b=document.createElement("button");b.textContent="Undo";b.onclick=undo;e.append(b)}
+ e.style.display="flex";clearTimeout(toastT);toastT=setTimeout(()=>e.style.display="none",canUndo?8000:2400)}
 
 /* ---------- summary ---------- */
 function renderAll(){
@@ -618,20 +634,25 @@ function drawSheet(){
  <div class="facts"><div><small>Target</small><strong>${goal(s)}</strong></div><div><small>Your best</small><strong>${b===undefined?"None yet":b+" "+s.unit}</strong></div><div><small>Equipment</small><strong>${s.gear||"None"}</strong></div></div>
  <p class="how">${s.how}</p>
  <div class="logbox"><label for="logVal">Best clean set (${s.unit==="sec"?"seconds":"reps"})</label><div class="stepper"><button aria-label="Less" onclick="step(-1)">−</button><input id="logVal" type="number" inputmode="numeric" min="0" max="999" value="${b===undefined?s.target:b}"><button aria-label="More" onclick="step(1)">+</button></div><button class="primary" style="width:100%" onclick="logSkill()">SAVE SET</button>${st==="locked"?`<p class="tiny">Already strong enough? Hit this target and the skills leading to it are marked as mastered too.</p>`:""}</div>
- ${s.needs.length?`<div class="eyebrow">Master first</div><div class="hops">${s.needs.map(link).join("")}</div>`:""}${s.opens.length?`<div class="eyebrow">Leads to</div><div class="hops">${s.opens.map(link).join("")}</div>`:""}`;
+ ${s.needs.length?`<div class="eyebrow">Master first</div><div class="hops">${s.needs.map(link).join("")}</div>`:""}${s.opens.length?`<div class="eyebrow">Leads to</div><div class="hops">${s.opens.map(link).join("")}</div>`:""}<div id="unlearn">${st==="done"||b!==undefined?`<button class="secondary wide" onclick="askUnlearn()">${st==="done"?"Unlearn this skill":"Clear my best set"}</button>`:""}</div>`;
 }
 function step(d){const s=byId[openId],i=$("logVal");i.value=Math.max(0,Math.min(999,(Number(i.value)||0)+d*(s.unit==="sec"?5:1)))}
 function logSkill(){
  const s=byId[openId],raw=$("logVal").value.trim(),n=Number(raw);
  if(!raw||!Number.isInteger(n)||n<1||n>999){toast("Enter a whole number from 1 to 999");return}
- const was=mastered(s.id),before=new Set(Object.values(byId).filter(k=>status(k)==="open").map(k=>k.id)),oldRank=treeRank(s.tree);
- state.best[s.id]=Math.max(state.best[s.id]||0,n);if(n>=s.target)credit(s.id,state);
+ snap();const was=mastered(s.id),before=new Set(Object.values(byId).filter(k=>status(k)==="open").map(k=>k.id)),oldRank=treeRank(s.tree);
+ state.best[s.id]=Math.max(state.best[s.id]||0,n);if(n>=s.target){credit(s.id,state,s.id);delete state.via[s.id]}
  const won=!was&&mastered(s.id);
  if(won)fresh=[s.id,...Object.values(byId).filter(k=>status(k)==="open"&&!before.has(k.id)).map(k=>k.id)];
  const up=fresh.length-1,r=treeRank(s.tree);save();if($("skills").classList.contains("active")){selectedTree=s.tree;renderSkills()}
- if(won){closeSheet();toast(r!==oldRank?`${s.tree} rank up: ${oldRank} → ${r}`:up>0?`Mastered! ${up} new skill${up>1?"s":""} open`:"Skill mastered!")}
- else{drawSheet();toast("Best set saved")}
+ if(won){closeSheet();toast(r!==oldRank?`${s.tree} rank up: ${oldRank} → ${r}`:up>0?`Mastered! ${up} new skill${up>1?"s":""} open`:"Skill mastered!",true)}
+ else{drawSheet();toast("Best set saved",true)}
 }
+
+function askUnlearn(){const s=byId[openId],l=unlearnList(s.id).filter(k=>k!==s.id);
+ $("unlearn").innerHTML=`<div class="logbox"><strong>Reset ${s.name}?</strong><p class="tiny">This clears your best set${mastered(s.id)?" and marks it as not mastered":""}.${l.length?` ${l.length===1?"This skill goes":"These skills go"} with it: ${l.map(k=>byId[k].name).join(", ")}.`:""}</p><div class="two"><button class="secondary" onclick="drawSheet()">Keep it</button><button class="primary" onclick="unlearn()">Reset</button></div></div>`;
+ $("unlearn").scrollIntoView({block:"nearest"})}
+function unlearn(){const l=unlearnList(openId);snap();l.forEach(k=>{delete state.mastered[k];delete state.best[k];delete state.via[k]});save();refresh();$("sheet").scrollTop=0;toast(l.length>1?`${l.length} skills reset`:"Skill reset",true)}
 
 /* ---------- training ---------- */
 function toggleFocus(btn){const f=btn.dataset.focus;if(focus.includes(f)){focus=focus.filter(x=>x!==f);btn.classList.remove("active")}else{focus.push(f);btn.classList.add("active")}}
@@ -651,10 +672,10 @@ function startTimer(){clearInterval(timerInterval);timerEnd=Date.now()+60000;
  timerInterval=setInterval(()=>{const l=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));$("timerDisplay").textContent=`${Math.floor(l/60)}:${String(l%60).padStart(2,"0")}`;if(!l){stopTimer();toast("Rest complete. Next set!")}},250)}
 function stopTimer(){clearInterval(timerInterval);timerInterval=null;$("timerArea").innerHTML=""}
 function finishWorkout(){
- if(!workout.length)return;const now=new Date(),day=now.toDateString();
+ if(!workout.length)return;snap();const now=new Date(),day=now.toDateString();
  if(state.lastDate!==day){state.streak=liveStreak()+1;state.lastDate=day}
  state.sessions.push({date:now.toISOString(),moves:workout.length,skills:workout.map(w=>({id:w.id,sets:w.sets.filter(Boolean).length}))});
- save();stopTimer();$("workoutArea").innerHTML=`<div class="detail" style="text-align:center"><div class="rank-pill">SESSION COMPLETE</div><h2 style="margin:14px 0 5px">Good work.</h2><p>Hit a target today? Log it on the map to unlock what's next.</p><button class="primary" onclick="showScreen('skills')">OPEN YOUR TREE</button></div>`;workout=[];window.scrollTo(0,0);toast("Session saved")}
+ save();stopTimer();$("workoutArea").innerHTML=`<div class="detail" style="text-align:center"><div class="rank-pill">SESSION COMPLETE</div><h2 style="margin:14px 0 5px">Good work.</h2><p>Hit a target today? Log it on the map to unlock what's next.</p><button class="primary" onclick="showScreen('skills')">OPEN YOUR TREE</button></div>`;workout=[];window.scrollTo(0,0);toast("Session saved",true)}
 
 /* ---------- profile and backup ---------- */
 function renderProfile(){
@@ -666,11 +687,11 @@ async function exportData(){
  const url=URL.createObjectURL(new Blob([text],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}
 async function importData(input){const f=input.files[0];input.value="";if(!f)return;let s=null;try{s=upgrade(JSON.parse(await f.text()))}catch(e){}
  if(!s){toast("That isn't an ASCEND backup");return}
- if(confirm(`Replace what's on this device with this backup? It has ${Object.keys(s.mastered).length} mastered skills and ${s.sessions.length} sessions.`)){state=s;save();renderProfile();toast("Backup restored")}}
-function resetData(){if(confirm("This permanently clears your saved skills, best sets, and sessions on this device. Continue?")){try{localStorage.removeItem(stateKey);localStorage.removeItem(oldKey)}catch(e){}state=blank();renderAll();renderProfile();toast("Progress reset")}}
+ if(confirm(`Replace what's on this device with this backup? It has ${Object.keys(s.mastered).length} mastered skills and ${s.sessions.length} sessions.`)){snap();state=s;save();renderProfile();toast("Backup restored",true)}}
+function resetData(){if(confirm("This clears your saved skills, best sets, and sessions on this device. Continue?")){try{localStorage.removeItem(stateKey);localStorage.removeItem(oldKey)}catch(e){}snap();state=blank();renderAll();renderProfile();toast("Progress reset",true)}}
 
 Figure.mount($("demo"));if(matchMedia("(prefers-reduced-motion:reduce)").matches)Figure.play(false);demoBtn();
-$("sheet").addEventListener("close",()=>Figure.stop());
+$("sheet").addEventListener("close",()=>{Figure.stop();document.body.append($("toast"))});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)Figure.stop();else if($("sheet").open&&Figure.isPlaying())Figure.play(true)});
 $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});
 let lastW=innerWidth;addEventListener("resize",()=>{if(innerWidth!==lastW){lastW=innerWidth;if($("skills").classList.contains("active"))renderSkills()}});
