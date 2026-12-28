@@ -99,6 +99,17 @@
     .primary,.tab.active{box-shadow:0 0 18px #b847ff66}.route.done{filter:drop-shadow(0 0 4px #b847ffaa)}
     .toast{align-items:center;gap:6px}.toast.undoable{pointer-events:auto;padding:4px 6px 4px 18px}.toast button{min-height:44px;padding:0 16px;border:0;border-radius:99px;background:#0d0512;color:#fff;font-weight:800;font-size:13px}
     .wide{width:100%;min-height:48px;margin-top:4px}.two{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+    .goal{font-size:13px;margin:7px 0 4px}.setline{display:grid;grid-template-columns:42px 44px minmax(0,1fr) 44px 84px;gap:7px;align-items:center;margin-top:9px}.setline span{font-size:13px;color:var(--muted);font-weight:700}
+    .setline button,.setline input{height:46px;border-radius:12px;border:1px solid #343a41;background:#1b1f23;color:var(--text);font-weight:800;font-size:19px;text-align:center;padding:0;min-width:0;width:100%}.setline input{background:#0c0e10;appearance:textfield;-moz-appearance:textfield}.setline input::-webkit-inner-spin-button{display:none}.setline .tick{font-size:14px;background:#202429}
+    .setline.done .tick{background:var(--accent);border-color:var(--accent);color:#0d0512}.setline.done input{border-color:#7a41a3;color:var(--accent)}
+    .textbtn{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:var(--muted);font-size:13px;font-weight:700}.wins{margin:7px 0 16px;padding:0;list-style:none}.wins li{font-size:15px;font-weight:700;padding:4px 0}.detail .primary{margin-top:6px}
+    .months,.cells{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}.months{margin:12px 0 4px 20px;font-size:11px;color:var(--muted)}.months span{white-space:nowrap;overflow:visible;width:0;min-height:14px}.cal{display:flex;gap:6px}.dow{display:grid;grid-template-rows:repeat(7,1fr);gap:4px;font-size:11px;color:var(--muted);width:14px}.dow span{display:flex;align-items:center}
+    .cells{flex:1;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);grid-template-columns:none;grid-auto-columns:1fr}.cells button{aspect-ratio:1;border:0;border-radius:5px;background:#22272c;padding:0;min-width:0}.cells .on{background:var(--accent)}.cells .fut{background:#14171a}.cells .now{box-shadow:0 0 0 1.5px #aab1b9}
+    .chart{position:relative;touch-action:pan-y;margin:8px 0 14px}#mainChart{margin:0}.chart svg{display:block}.chart text{font-size:12px;fill:#8b929b}.chart .grid{stroke:#22272c}.chart .target{stroke:#8b929b;stroke-dasharray:4 5}.chart .tl{fill:#aab1b9}.chart .ln{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}.chart .pt{fill:var(--accent);stroke:#111316;stroke-width:2}.chart .val{fill:var(--text);font-weight:800;font-size:14px}.chart .cross{stroke:#aab1b9}
+    .tip{display:none;position:absolute;top:-6px;background:#2a3036;border-radius:9px;padding:6px 10px;font-size:12px;color:#c3c9cf;pointer-events:none;white-space:nowrap}.tip b{color:var(--text);font-size:14px}
+    .hist{margin:8px 0}.hist summary{display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;cursor:pointer}.hist summary::-webkit-details-marker{display:none}.hist summary span{min-width:0}.hist strong{display:block;font-size:15px}.hist small{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}.hist b{font-size:13px;white-space:nowrap}.hrow{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:9px 0;border-top:1px solid var(--line)}.hist[open] summary{margin-bottom:13px}.hrow span:last-child{color:#c3c9cf;text-align:right}
+    #workoutArea>.detail{margin-bottom:84px}
+    @media(max-width:360px){.setline{grid-template-columns:36px 38px minmax(0,1fr) 38px 64px;gap:5px}.setline .tick{font-size:13px}.setline span{font-size:12px}}
   </style>
 </head>
 <body>
@@ -134,6 +145,7 @@
       <div class="eyebrow">YOUR RECORD</div><h1>Profile</h1><p>Your progress is saved on this device.</p>
       <div class="hero" style="margin-top:16px"><div class="eyebrow">OVERALL RANK</div><h1 id="profileRank" style="font-size:48px;margin:8px 0">F</h1><p id="profileSummary">Your journey starts here.</p></div>
       <div class="stats"><div class="stat"><strong id="masteredCount">0</strong><span>Skills</span></div><div class="stat"><strong id="sessionCount">0</strong><span>Sessions</span></div><div class="stat"><strong id="streakCount">0</strong><span>Day streak</span></div></div>
+      <div class="section-head"><h2>Training days</h2></div><div class="card" id="calendar"></div><div class="section-head"><h2>Progress</h2></div><div class="card" id="progress"></div><div class="section-head"><h2>Workout history</h2></div><div id="history"></div>
       <div class="section-head"><h2>Tree breakdown</h2></div><div id="profileTrees"></div>
       <div class="section-head"><h2>Data</h2></div>
       <div class="card"><div class="row"><span class="tiny">Saved skills and sessions</span><button class="secondary" onclick="exportData()">EXPORT DATA</button></div><div class="row" style="margin-top:15px"><span class="tiny">Load a backup file</span><button class="secondary" onclick="document.getElementById('restore').click()">RESTORE</button><input id="restore" type="file" accept=".json,application/json" hidden onchange="importData(this)"></div><div class="row" style="margin-top:15px"><span class="tiny">Start over</span><button class="secondary" onclick="resetData()">RESET PROGRESS</button></div></div>
@@ -565,10 +577,13 @@ const COLORS={F:"#98a2b5",E:"#58c4dc",D:"#4f9dff",C:"#8080ff",B:"#ab5cff",A:"#e1
 
 /* ---------- saved progress ---------- */
 const stateKey="ascend-calist-v2",oldKey="ascend-calist-v1";
-const blank=()=>({version:2,mastered:{},best:{},via:{},sessions:[],lastDate:null,streak:0});
+const blank=()=>({version:2,mastered:{},best:{},via:{},sessions:[],log:[],draft:null,lastDate:null,streak:0});
 function upgrade(o){
  if(!o||typeof o!=="object"||Array.isArray(o)||!o.mastered||!o.best||!Array.isArray(o.sessions))return null;
- const s=blank();s.sessions=o.sessions.filter(x=>x&&x.date);s.lastDate=typeof o.lastDate==="string"?o.lastDate:null;s.streak=Number(o.streak)||0;
+ const s=blank();s.sessions=o.sessions.filter(x=>x&&!isNaN(new Date(x.date)));
+ if(Array.isArray(o.log))s.log=o.log.filter(x=>x&&byId[x.id]&&x.v>0&&!isNaN(new Date(x.d)));
+ const d=o.draft;if(d&&Array.isArray(d.items)&&Date.now()-d.at<432e5&&d.items.every(w=>w&&byId[w.id]&&Array.isArray(w.sets)))s.draft=d;
+ s.lastDate=typeof o.lastDate==="string"?o.lastDate:null;s.streak=Number(o.streak)||0;
  const id=k=>{if(byId[k])return k;const m=/^(\w+)-(\d+)$/.exec(k);return m&&V1[m[1]]?V1[m[1]][m[2]]:null};
  for(const k in o.best){const n=id(k),v=Number(o.best[k]);if(n&&v>=0)s.best[n]=v}
  for(const k in o.mastered){const n=id(k);if(n&&o.mastered[k])credit(n,s)}
@@ -585,10 +600,10 @@ function unlearnList(id){
 let undoState=null;
 const snap=()=>{undoState=JSON.stringify(state)};
 function undo(){if(!undoState)return;state=JSON.parse(undoState);undoState=null;fresh=[];save();refresh();toast("Undone")}
-function refresh(){if($("skills").classList.contains("active"))renderSkills();if($("profile").classList.contains("active"))renderProfile();if($("sheet").open)drawSheet()}
+function refresh(){if($("train").classList.contains("active"))renderWorkout();if($("skills").classList.contains("active"))renderSkills();if($("profile").classList.contains("active"))renderProfile();if($("sheet").open)drawSheet()}
 function loadState(){for(const k of [stateKey,oldKey]){try{const s=upgrade(JSON.parse(localStorage.getItem(k)));if(s)return s}catch(e){}}return blank()}
 function save(){try{localStorage.setItem(stateKey,JSON.stringify(state))}catch(e){toast("Couldn't save on this device")}renderAll()}
-let state=loadState(),selectedTree="Push",focus=["Push","Pull"],workout=[],timerInterval=null,timerEnd=0,openId=null,fresh=[];
+let state=loadState(),selectedTree="Push",focus=["Push","Pull"],timerInterval=null,timerEnd=0,openId=null,fresh=[];
 
 /* ---------- rules ---------- */
 const mastered=id=>!!state.mastered[id];
@@ -666,14 +681,16 @@ function drawSheet(){
  <div class="facts"><div><small>Target</small><strong>${goal(s)}</strong></div><div><small>Your best</small><strong>${b===undefined?"None yet":b+" "+s.unit}</strong></div><div><small>Equipment</small><strong>${s.gear||"None"}</strong></div></div>
  <p class="how">${s.how}</p>
  <div class="logbox"><label for="logVal">Best clean set (${s.unit==="sec"?"seconds":"reps"})</label><div class="stepper"><button aria-label="Less" onclick="step(-1)">−</button><input id="logVal" type="number" inputmode="numeric" min="0" max="999" value="${b===undefined?s.target:b}"><button aria-label="More" onclick="step(1)">+</button></div><button class="primary" style="width:100%" onclick="logSkill()">SAVE SET</button>${st==="locked"?`<p class="tiny">Already strong enough? Hit this target and the skills leading to it are marked as mastered too.</p>`:""}</div>
+ ${records(s.id).length>1?`<div class="eyebrow">Your progress</div><div class="chart" id="sheetChart"></div>`:""}
  ${s.needs.length?`<div class="eyebrow">Master first</div><div class="hops">${s.needs.map(link).join("")}</div>`:""}${s.opens.length?`<div class="eyebrow">Leads to</div><div class="hops">${s.opens.map(link).join("")}</div>`:""}<div id="unlearn">${st==="done"||b!==undefined?`<button class="secondary wide" onclick="askUnlearn()">${st==="done"?"Unlearn this skill":"Clear my best set"}</button>`:""}</div>`;
+ if($("sheetChart"))drawChart($("sheetChart"),s.id);
 }
 function step(d){const s=byId[openId],i=$("logVal");i.value=Math.max(0,Math.min(999,(Number(i.value)||0)+d*(s.unit==="sec"?5:1)))}
 function logSkill(){
  const s=byId[openId],raw=$("logVal").value.trim(),n=Number(raw);
  if(!raw||!Number.isInteger(n)||n<1||n>999){toast("Enter a whole number from 1 to 999");return}
  snap();const was=mastered(s.id),before=new Set(Object.values(byId).filter(k=>status(k)==="open").map(k=>k.id)),oldRank=treeRank(s.tree);
- state.best[s.id]=Math.max(state.best[s.id]||0,n);if(n>=s.target){credit(s.id,state,s.id);delete state.via[s.id]}
+ state.log.push({d:new Date().toISOString(),id:s.id,v:n});state.best[s.id]=Math.max(state.best[s.id]||0,n);if(n>=s.target){credit(s.id,state,s.id);delete state.via[s.id]}
  const won=!was&&mastered(s.id);
  if(won)fresh=[s.id,...Object.values(byId).filter(k=>status(k)==="open"&&!before.has(k.id)).map(k=>k.id)];
  const up=fresh.length-1,r=treeRank(s.tree);save();if($("skills").classList.contains("active")){selectedTree=s.tree;renderSkills()}
@@ -684,7 +701,7 @@ function logSkill(){
 function askUnlearn(){const s=byId[openId],l=unlearnList(s.id).filter(k=>k!==s.id);
  $("unlearn").innerHTML=`<div class="logbox"><strong>Reset ${s.name}?</strong><p class="tiny">This clears your best set${mastered(s.id)?" and marks it as not mastered":""}.${l.length?` ${l.length===1?"This skill goes":"These skills go"} with it: ${l.map(k=>byId[k].name).join(", ")}.`:""}</p><div class="two"><button class="secondary" onclick="drawSheet()">Keep it</button><button class="primary" onclick="unlearn()">Reset</button></div></div>`;
  $("unlearn").scrollIntoView({block:"nearest"})}
-function unlearn(){const l=unlearnList(openId);snap();l.forEach(k=>{delete state.mastered[k];delete state.best[k];delete state.via[k]});save();refresh();$("sheet").scrollTop=0;toast(l.length>1?`${l.length} skills reset`:"Skill reset",true)}
+function unlearn(){const l=unlearnList(openId);snap();l.forEach(k=>{delete state.mastered[k];delete state.best[k];delete state.via[k]});state.log=state.log.filter(x=>!l.includes(x.id));save();refresh();$("sheet").scrollTop=0;toast(l.length>1?`${l.length} skills reset`:"Skill reset",true)}
 
 /* ---------- training ---------- */
 function toggleFocus(btn){const f=btn.dataset.focus;if(focus.includes(f)){focus=focus.filter(x=>x!==f);btn.classList.remove("active")}else{focus.push(f);btn.classList.add("active")}}
@@ -693,24 +710,82 @@ function buildWorkout(){
  const mins=Number($("duration").value),limit=mins<=15?2:mins<=25?3:mins<=40?4:6;
  /* newest open skills first, then recently mastered ones to fill the time */
  const pools=focus.map(t=>[...nextUp(t).sort((a,b)=>a.row-b.row),...trees[t].skills.filter(s=>mastered(s.id)).reverse()]);
- workout=[];for(let i=0;workout.length<limit&&pools.some(p=>p[i]);i++)pools.forEach(p=>{if(p[i]&&workout.length<limit)workout.push({id:p[i].id})});
+ const pick=[];for(let i=0;pick.length<limit&&pools.some(p=>p[i]);i++)pools.forEach(p=>{if(p[i]&&pick.length<limit)pick.push(p[i])});
+ if(state.draft&&state.draft.items.some(w=>w.sets.some(x=>x.done))&&!confirm("You have sets logged in the current workout. Start a new one and lose them?"))return;
  /* a brand-new tree has few open skills, so use extra sets to fill the time */
- const sets=Math.min(5,Math.max(2,Math.round(limit*2.5/workout.length)));workout.forEach(w=>w.sets=Array(sets).fill(false));
- $("workoutArea").innerHTML=`<div class="section-head"><h2>Your session</h2><small>${mins} MIN · ${workout.length} MOVEMENT${workout.length>1?"S":""}</small></div>`+workout.map((w,k)=>{const s=byId[w.id];return `<div class="workout-item"><div class="eyebrow">${s.tree} · EXERCISE ${k+1}</div><div class="row"><h3 style="margin-top:7px">${s.name}</h3><button class="secondary" onclick="openSkill('${s.id}')">Show me</button></div><p style="font-size:12px;margin:5px 0">Goal: ${goal(s)} · ${sets} sets</p><div class="set-row"><div class="sets">${w.sets.map((_,j)=>`<label class="tiny">${j+1}<input class="check" type="checkbox" aria-label="Set ${j+1} done" onchange="workout[${k}].sets[${j}]=this.checked"></label>`).join("")}</div><button class="secondary" onclick="startTimer()">REST 60s</button></div></div>`}).join("")+`<button class="primary" style="width:100%;margin-top:8px" onclick="finishWorkout()">FINISH SESSION</button>`;
- stopTimer();toast("Workout generated");
+ const sets=Math.min(5,Math.max(2,Math.round(limit*2.5/pick.length)));
+ state.draft={mins,at:Date.now(),items:pick.map(s=>{const last=lastSets(s.id);return {id:s.id,sets:Array.from({length:sets},(_,j)=>({v:last[Math.min(j,last.length-1)]||state.best[s.id]||s.target,done:false}))}})};
+ save();renderWorkout(); stopTimer();toast("Workout generated");
 }
+/* what you did last time, so the numbers start close to right */
+function lastSets(id){for(let i=state.sessions.length-1;i>=0;i--){const k=(state.sessions[i].skills||[]).find(x=>x.id===id);if(k&&Array.isArray(k.sets)&&k.sets.length)return k.sets}return []}
+function renderWorkout(){
+ const d=state.draft;if(!d){$("workoutArea").innerHTML="";return}
+ $("workoutArea").innerHTML=`<div class="section-head"><h2>Your session</h2><small id="setCount"></small></div>`+d.items.map((w,k)=>{const s=byId[w.id],last=lastSets(w.id);
+  return `<div class="workout-item"><div class="row"><div><div class="eyebrow">${s.tree} · Exercise ${k+1}</div><h3 style="margin-top:5px;font-size:17px">${s.name}</h3></div><button class="secondary" onclick="openSkill('${s.id}')">Show me</button></div><p class="goal">Target ${goal(s)}${last.length?` · Last time ${last.join(", ")}`:""}</p>
+  ${w.sets.map((x,j)=>`<div class="setline ${x.done?"done":""}" id="set-${k}-${j}"><span>Set ${j+1}</span><button aria-label="Less, set ${j+1}" onclick="bump(${k},${j},-1)">−</button><input type="number" inputmode="numeric" min="0" max="999" value="${x.v}" aria-label="${s.name}, set ${j+1}, ${s.unit==="sec"?"seconds":"reps"}" onchange="setVal(${k},${j},this.value)"><button aria-label="More, set ${j+1}" onclick="bump(${k},${j},1)">+</button><button class="tick" aria-pressed="${x.done}" onclick="tick(${k},${j})">${x.done?"✓ Done":"Done"}</button></div>`).join("")}</div>`}).join("")+`<button class="primary" style="width:100%;margin-top:8px" onclick="finishWorkout()">FINISH SESSION</button><button class="textbtn" onclick="discardWorkout()">Discard this workout</button>`;
+ countSets()}
+function countSets(){const all=state.draft.items.flatMap(w=>w.sets);$("setCount").textContent=`${all.filter(x=>x.done).length} OF ${all.length} SETS`}
+function setVal(k,j,v){const x=state.draft.items[k].sets[j],n=Math.round(Number(v));x.v=Number.isFinite(n)?Math.max(0,Math.min(999,n)):0;$(`set-${k}-${j}`).querySelector("input").value=x.v;save()}
+function bump(k,j,d){const w=state.draft.items[k];setVal(k,j,w.sets[j].v+d*(byId[w.id].unit==="sec"?5:1))}
+function tick(k,j){const w=state.draft.items[k],x=w.sets[j];if(!x.done&&!x.v){toast(`Enter your ${byId[w.id].unit==="sec"?"seconds":"reps"} first`);return}
+ x.done=!x.done;save();const e=$(`set-${k}-${j}`),b=e.querySelector(".tick");e.classList.toggle("done",x.done);b.textContent=x.done?"✓ Done":"Done";b.setAttribute("aria-pressed",x.done);countSets();
+ if(x.done&&state.draft.items.some(w=>w.sets.some(y=>!y.done)))startTimer();else if(x.done)stopTimer()}
+function discardWorkout(){snap();state.draft=null;save();stopTimer();renderWorkout();toast("Workout discarded",true)}
 function startTimer(){clearInterval(timerInterval);timerEnd=Date.now()+60000;
  $("timerArea").innerHTML=`<div class="rest" role="timer"><span class="eyebrow">REST</span><b id="timerDisplay">1:00</b><button class="secondary" onclick="startTimer()">RESTART</button><button class="secondary" onclick="stopTimer()">STOP</button></div>`;
  timerInterval=setInterval(()=>{const l=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));$("timerDisplay").textContent=`${Math.floor(l/60)}:${String(l%60).padStart(2,"0")}`;if(!l){stopTimer();toast("Rest complete. Next set!")}},250)}
 function stopTimer(){clearInterval(timerInterval);timerInterval=null;$("timerArea").innerHTML=""}
 function finishWorkout(){
- if(!workout.length)return;snap();const now=new Date(),day=now.toDateString();
+ const d=state.draft;if(!d)return;const done=d.items.map(w=>({id:w.id,sets:w.sets.filter(x=>x.done&&x.v>0).map(x=>x.v)})).filter(w=>w.sets.length);
+ if(!done.length){toast("Tap Done on at least one set first");return}
+ snap();const now=new Date(),day=now.toDateString(),was=new Set(Object.keys(state.mastered)),open=new Set(Object.values(byId).filter(k=>status(k)==="open").map(k=>k.id)),bests=[];
  if(state.lastDate!==day){state.streak=liveStreak()+1;state.lastDate=day}
- state.sessions.push({date:now.toISOString(),moves:workout.length,skills:workout.map(w=>({id:w.id,sets:w.sets.filter(Boolean).length}))});
- save();stopTimer();$("workoutArea").innerHTML=`<div class="detail" style="text-align:center"><div class="rank-pill">SESSION COMPLETE</div><h2 style="margin:14px 0 5px">Good work.</h2><p>Hit a target today? Log it on the map to unlock what's next.</p><button class="primary" onclick="showScreen('skills')">OPEN YOUR TREE</button></div>`;workout=[];window.scrollTo(0,0);toast("Session saved",true)}
+ done.forEach(w=>{const s=byId[w.id],m=Math.max(...w.sets),b=state.best[w.id]||0;if(m>b){state.best[w.id]=m;if(b)bests.push(`${s.name}: ${b} → ${m} ${s.unit}`)}if(m>=s.target){credit(w.id,state,w.id);delete state.via[w.id]}});
+ state.sessions.push({date:now.toISOString(),mins:d.mins,moves:done.length,skills:done});state.draft=null;
+ const won=done.filter(w=>!was.has(w.id)&&mastered(w.id)).map(w=>byId[w.id]),next=Object.values(byId).filter(k=>status(k)==="open"&&!open.has(k.id));
+ fresh=[...won,...next].map(s=>s.id);save();stopTimer();const n=done.reduce((t,w)=>t+w.sets.length,0),li=(h,l)=>l.length?`<div class="eyebrow">${h}</div><ul class="wins">${l.map(x=>`<li>${x}</li>`).join("")}</ul>`:"";
+ $("workoutArea").innerHTML=`<div class="detail"><div class="rank-pill">SESSION COMPLETE</div><h2 style="margin:14px 0 5px">${won.length?"New skill mastered!":bests.length?"New personal best!":"Good work."}</h2><p>${n} set${n>1?"s":""} logged.</p>${li("Mastered",won.map(s=>s.name))}${li("Now unlocked",next.map(s=>s.name))}${li("New bests",bests)}<button class="primary" style="width:100%" onclick="${won.length?`openTree('${won[0].tree}')`:"showScreen('profile')"}">${won.length?"SEE YOUR TREE":"SEE YOUR HISTORY"}</button></div>`;
+ window.scrollTo(0,$("workoutArea").offsetTop-20);toast("Session saved",true)}
+
+/* ---------- history and charts ---------- */
+const dayKey=d=>{d=new Date(d);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fmt=(d,o={month:"short",day:"numeric"})=>new Date(d).toLocaleDateString(undefined,o);
+/* best result per day for one skill, from workouts and from the tree */
+function records(id){const m={},put=(d,v)=>{const k=dayKey(d);if(!m[k]||v>m[k].v)m[k]={t:new Date(k+"T12:00").getTime(),v}};
+ state.sessions.forEach(x=>(x.skills||[]).forEach(k=>{if(k.id===id&&Array.isArray(k.sets)&&k.sets.length)put(x.date,Math.max(...k.sets))}));state.log.forEach(x=>{if(x.id===id)put(x.d,x.v)});
+ return Object.values(m).sort((a,b)=>a.t-b.t)}
+function drawChart(el,id){
+ const s=byId[id],p=records(id),W=el.clientWidth||320,H=180,L=30,R=34,T=16,B=26,top=Math.max(s.target,...p.map(q=>q.v))*1.12,t0=p[0].t,t1=p[p.length-1].t;
+ const X=t=>p.length<2?(L+W-R)/2:L+(t-t0)/(t1-t0)*(W-L-R),Y=v=>H-B-v/top*(H-T-B),step=[1,2,5,10,20,50,100,200,500].find(k=>top/k<=4)||500,end=p[p.length-1];
+ let g="";for(let v=0;v<=top;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="${L-7}" y="${Y(v)}" text-anchor="end" dominant-baseline="central">${v}</text>`;
+ el.innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="${s.name}: ${p.map(q=>fmt(q.t)+", "+q.v+" "+s.unit).join("; ")}. Target ${s.target}.">${g}<line x1="${L}" x2="${W-R}" y1="${Y(s.target)}" y2="${Y(s.target)}" class="target"/><text x="${L+4}" y="${Y(s.target)-7}" class="tl">Target ${s.target}</text>
+ <path d="${p.map((q,i)=>(i?"L":"M")+X(q.t).toFixed(1)+" "+Y(q.v).toFixed(1)).join("")}" class="ln"/>${p.map(q=>`<circle cx="${X(q.t)}" cy="${Y(q.v)}" r="4.5" class="pt"/>`).join("")}<text x="${X(end.t)+9}" y="${Y(end.v)}" dominant-baseline="central" class="val">${end.v}</text>
+ <text x="${p.length<2?X(t0):L}" y="${H-7}" ${p.length<2?'text-anchor="middle"':""}>${fmt(t0)}</text>${p.length>1?`<text x="${W-R}" y="${H-7}" text-anchor="end">${fmt(t1)}</text>`:""}<line class="cross" y1="${T}" y2="${H-B}" visibility="hidden"/></svg><div class="tip"></div>`;
+ const tip=el.querySelector(".tip"),cr=el.querySelector(".cross"),move=e=>{const x=e.clientX-el.getBoundingClientRect().left,q=p.reduce((a,b)=>Math.abs(X(b.t)-x)<Math.abs(X(a.t)-x)?b:a),cx=X(q.t);cr.setAttribute("x1",cx);cr.setAttribute("x2",cx);cr.setAttribute("visibility","visible");tip.innerHTML=`<b>${q.v} ${s.unit}</b> ${fmt(q.t)}`;tip.style.display="block";tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,cx-tip.offsetWidth/2))+"px"},off=()=>{tip.style.display="none";cr.setAttribute("visibility","hidden")};
+ el.onpointerdown=el.onpointermove=move;el.onpointerleave=off}
+let chartSkill=null,showAll=false;
+function renderHistory(){
+ /* calendar: last 12 weeks, Monday first */
+ const n={};state.sessions.forEach(x=>{const k=dayKey(x.date);n[k]=(n[k]||0)+1});
+ const now=new Date(),mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7),WK=12;let cells="",months="",lm=-1,wk=0;
+ for(let w=0;w<WK;w++)for(let d=0;d<7;d++){const day=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()-(WK-1-w)*7+d),k=dayKey(day),c=n[k]||0,fut=day>now;if(w===WK-1)wk+=c;
+  if(!d){const m=day.getMonth();months+=`<span>${m!==lm&&(w||day.getDate()<22)?fmt(day,{month:"short"}):""}</span>`;lm=m}
+  cells+=`<button class="${c?"on":""}${fut?" fut":""}${k===dayKey(now)?" now":""}" ${fut?"disabled":""} aria-label="${fmt(day)}: ${c?c+" workout"+(c>1?"s":""):"rest"}" onclick="toast(this.getAttribute('aria-label'))"></button>`}
+ $("calendar").innerHTML=`<div class="row"><strong>${wk} workout${wk===1?"":"s"} this week</strong><span class="tiny">Last 12 weeks</span></div><div class="months">${months}</div><div class="cal"><div class="dow"><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span>S</span></div><div class="cells">${cells}</div></div>`;
+ const last={};[...state.log.map(x=>[x.id,x.d]),...state.sessions.flatMap(x=>(x.skills||[]).filter(k=>Array.isArray(k.sets)).map(k=>[k.id,x.date]))].forEach(([id,d])=>{if(byId[id]&&(!last[id]||d>last[id]))last[id]=d});
+ const ids=Object.keys(last).sort((a,b)=>last[b]<last[a]?-1:1);if(!last[chartSkill])chartSkill=ids.find(i=>records(i).length>1)||ids[0];
+ $("progress").innerHTML=ids.length?`<select class="input" aria-label="Choose a skill" style="margin:0 0 12px" onchange="chartSkill=this.value;renderHistory()">${ids.map(i=>`<option value="${i}" ${i===chartSkill?"selected":""}>${byId[i].name}</option>`).join("")}</select><div class="chart" id="mainChart"></div><p class="tiny" style="margin:8px 0 0">${records(chartSkill).length>1?`Best ${byId[chartSkill].unit==="sec"?"hold":"set"} each day. Touch the chart for details.`:"Log this skill on another day and your line starts here."}</p>`:`<p class="tiny" style="margin:0">Finish a workout or save a set, and your best results show up here.</p>`;
+ if(ids.length)drawChart($("mainChart"),chartSkill);
+ const S=state.sessions.map((x,i)=>({x,i})).sort((a,b)=>new Date(b.x.date)-new Date(a.x.date)),v=showAll?S:S.slice(0,5);
+ $("history").innerHTML=S.length?v.map(({x,i})=>{const k=(x.skills||[]).filter(q=>byId[q.id]),sets=k.reduce((t,q)=>t+(Array.isArray(q.sets)?q.sets.length:q.sets||0),0);
+  return `<details class="card hist"><summary><span><strong>${fmt(x.date,{weekday:"short",month:"short",day:"numeric"})}</strong><small>${k.length?k.map(q=>byId[q.id].name).join(", "):`${x.moves||0} exercises`}</small></span><b>${sets?`${sets} set${sets>1?"s":""}`:""}</b></summary>${k.map(q=>`<div class="hrow"><span>${byId[q.id].name}</span><span>${Array.isArray(q.sets)?q.sets.join(", ")+" "+byId[q.id].unit:q.sets+" sets"}</span></div>`).join("")}<button class="textbtn" onclick="dropSession(${i})">Delete this workout</button></details>`}).join("")+(S.length>5?`<button class="secondary wide" onclick="showAll=!showAll;renderHistory()">${showAll?"Show fewer":`Show all ${S.length}`}</button>`:""):`<div class="empty">No workouts yet. Finish one in Train and it shows up here.</div>`}
+/* deleting a workout also rolls back a best that came only from it; mastered skills stay */
+function dropSession(i){snap();const x=state.sessions.splice(i,1)[0];(x.skills||[]).forEach(k=>{if(Array.isArray(k.sets)&&k.sets.length&&state.best[k.id]===Math.max(...k.sets)){const m=Math.max(0,...records(k.id).map(q=>q.v));if(m)state.best[k.id]=m;else delete state.best[k.id]}});save();renderProfile();toast("Workout deleted",true)}
 
 /* ---------- profile and backup ---------- */
 function renderProfile(){
+ renderHistory();
  $("profileRank").textContent=overall();$("profileSummary").textContent=`${total()} of ${TOTAL} skills mastered across four routes.`;
  $("profileTrees").innerHTML=TREES.map(t=>{const n=countTree(t),m=trees[t].skills.length;return `<div class="card" style="margin:8px 0"><div class="row"><strong>${t}</strong><span class="tag">RANK ${treeRank(t)}</span></div><div class="meter small">${meter(t)}</div><div class="tiny" style="margin-top:8px">${n} of ${m} skills</div></div>`}).join("")}
 async function exportData(){
@@ -726,8 +801,8 @@ Figure.mount($("demo"));if(matchMedia("(prefers-reduced-motion:reduce)").matches
 $("sheet").addEventListener("close",()=>{Figure.stop();document.body.append($("toast"))});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)Figure.stop();else if($("sheet").open&&Figure.isPlaying())Figure.play(true)});
 $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});
-let lastW=innerWidth;addEventListener("resize",()=>{if(innerWidth!==lastW){lastW=innerWidth;if($("skills").classList.contains("active"))renderSkills()}});
-renderAll();
+let lastW=innerWidth;addEventListener("resize",()=>{if(innerWidth!==lastW){lastW=innerWidth;if($("skills").classList.contains("active"))renderSkills();if($("profile").classList.contains("active"))renderHistory()}});
+renderAll();renderWorkout();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 </script>
 </body>
